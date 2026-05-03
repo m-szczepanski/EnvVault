@@ -28,8 +28,8 @@ public sealed class EnvVaultException : Exception
     private static IReadOnlyList<string> ValidateErrors(IReadOnlyList<string> errors)
     {
         ArgumentNullException.ThrowIfNull(errors);
-
-        return errors;
+        return errors.Count == 0 ? throw new ArgumentException("At least one validation error must be provided.",
+            nameof(errors)) : errors;
     }
 
     private static string BuildMessage(IReadOnlyList<string> errors)
@@ -39,11 +39,11 @@ public sealed class EnvVaultException : Exception
             return errors[0];
         }
 
-        StringBuilder builder = new StringBuilder();
-        for (int i = 0; i < errors.Count; i++)
+        var builder = new StringBuilder();
+        foreach (var t in errors)
         {
             builder.Append("- ");
-            builder.AppendLine(errors[i]);
+            builder.AppendLine(t);
         }
 
         return builder.ToString().TrimEnd();
@@ -51,8 +51,8 @@ public sealed class EnvVaultException : Exception
 
     private static string[] CopyErrors(IReadOnlyList<string> errors)
     {
-        string[] copy = new string[errors.Count];
-        for (int i = 0; i < errors.Count; i++)
+        var copy = new string[errors.Count];
+        for (var i = 0; i < errors.Count; i++)
         {
             copy[i] = errors[i];
         }

@@ -1,6 +1,6 @@
-namespace EnvVault.Internal;
-
 using System;
+
+namespace EnvVault.Internal;
 
 internal sealed class SystemEnvironmentProvider : IEnvironmentVariableProvider
 {
