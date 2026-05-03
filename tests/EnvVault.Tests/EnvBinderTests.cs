@@ -2,6 +2,7 @@ using System;
 using System.Collections.Generic;
 using EnvVault.Attributes;
 using EnvVault.Exceptions;
+using EnvVault.Internal;
 using FluentAssertions;
 using Xunit;
 
