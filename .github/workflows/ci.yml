@@ -35,7 +35,7 @@ jobs:
           --configuration Release
           --collect:"XPlat Code Coverage"
           --results-directory ./coverage
-          --logger "github;verbosity=normal"
+          --logger "console;verbosity=normal"
 
       - name: Upload coverage report
         uses: actions/upload-artifact@v4
@@ -66,7 +66,6 @@ jobs:
           dotnet pack src/EnvVault/EnvVault.csproj
           --configuration Release
           --output ./artifacts
-          --no-build
 
       - name: Upload NuGet package artifact
         uses: actions/upload-artifact@v4

@@ -6,19 +6,9 @@ Project("{9A19103F-16F7-4668-BE54-9A1E7A4F7556}") = "EnvVault", "src\\EnvVault\\
 EndProject
 Project("{9A19103F-16F7-4668-BE54-9A1E7A4F7556}") = "EnvVault.Tests", "tests\\EnvVault.Tests\\EnvVault.Tests.csproj", "{BC0AD4DF-3994-4087-A2C9-59D70E69B986}"
 EndProject
-Project("{2150E333-8FDC-42A3-9474-1A3956D46DE8}") = ".copilot", ".copilot", "{F0DAEC3D-5F4C-4E1B-9E16-20C8F4A7C4A5}"
-EndProject
 Project("{2150E333-8FDC-42A3-9474-1A3956D46DE8}") = ".github", ".github", "{C78D49F3-2C5A-4BD0-BFFC-18C2F0A919D1}"
 	ProjectSection(SolutionItems) = preProject
 		.github\\workflows\\ci.yml = .github\\workflows\\ci.yml
-	EndProjectSection
-EndProject
-Project("{2150E333-8FDC-42A3-9474-1A3956D46DE8}") = ".idea", ".idea", "{9F0F70A6-3E3F-4B24-9B6F-2F689A4E0A2C}"
-	ProjectSection(SolutionItems) = preProject
-		.idea\\.idea.EnvVault\\.idea\\.gitignore = .idea\\.idea.EnvVault\\.idea\\.gitignore
-		.idea\\.idea.EnvVault\\.idea\\encodings.xml = .idea\\.idea.EnvVault\\.idea\\encodings.xml
-		.idea\\.idea.EnvVault\\.idea\\indexLayout.xml = .idea\\.idea.EnvVault\\.idea\\indexLayout.xml
-		.idea\\.idea.EnvVault\\.idea\\vcs.xml = .idea\\.idea.EnvVault\\.idea\\vcs.xml
 	EndProjectSection
 EndProject
 Global
