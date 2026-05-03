@@ -39,6 +39,9 @@ ScaffoldingReadMe.txt
 # dotenv environment variables file
 .env
 
+# GitHub Copilot
+.copilot/
+
 # Others
 ~$*
 *~
