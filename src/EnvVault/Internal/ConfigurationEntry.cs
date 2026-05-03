@@ -13,6 +13,8 @@ internal sealed class ConfigurationEntry
 
     public string? Default { get; init; }
 
+    public required Func<string, object> Parser { get; init; }
+
     public required EntrySource Source { get; init; }
 
     public ParameterInfo? Parameter { get; init; }

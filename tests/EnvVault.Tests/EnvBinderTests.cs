@@ -1,0 +1,151 @@
+using System;
+using System.Collections.Generic;
+using EnvVault.Attributes;
+using EnvVault.Exceptions;
+using EnvVault.Internal;
+using FluentAssertions;
+using Xunit;
+
+namespace EnvVault.Tests;
+
+public sealed class EnvBinderTests
+{
+    private sealed record RecordConfig(
+        [param: Env("APP_NAME", Required = true)] string Name,
+        [param: Env("APP_PORT")] int Port);
+
+    private sealed class PropertyConfig
+    {
+        [Env("APP_NAME", Required = true)]
+        public string Name { get; set; } = string.Empty;
+
+        [Env("APP_PORT")]
+        public int Port { get; set; }
+    }
+
+    private sealed record RequiredRecordConfig(
+        [param: Env("APP_NAME", Required = true)] string Name,
+        [param: Env("APP_PORT", Required = true)] int Port);
+
+    private sealed class ParseErrorConfig
+    {
+        [Env("APP_PORT", Required = true)]
+        public int Port { get; set; }
+    }
+
+    private sealed record DefaultPortConfig(
+        [param: Env("APP_PORT")] int Port = 8080);
+
+    [Fact]
+    public void Map_RecordType_ReturnsPopulatedInstance()
+    {
+        // Arrange
+        RecordConfig expected = new("EnvVault", 8081);
+        StubEnvironment environment = new(new Dictionary<string, string>
+        {
+            ["APP_NAME"] = "EnvVault",
+            ["APP_PORT"] = "8081",
+        });
+
+        // Act
+        RecordConfig result = EnvBinder.Map<RecordConfig>(environment);
+
+        // Assert
+        result.Name.Should().Be(expected.Name);
+        result.Port.Should().Be(expected.Port);
+    }
+
+    [Fact]
+    public void Map_ClassType_ReturnsPopulatedInstance()
+    {
+        // Arrange
+        PropertyConfig expected = new();
+        expected.Name = "EnvVault";
+        expected.Port = 8082;
+        StubEnvironment environment = new(new Dictionary<string, string>
+        {
+            ["APP_NAME"] = "EnvVault",
+            ["APP_PORT"] = "8082",
+        });
+
+        // Act
+        PropertyConfig result = EnvBinder.Map<PropertyConfig>(environment);
+
+        // Assert
+        result.Name.Should().Be(expected.Name);
+        result.Port.Should().Be(expected.Port);
+    }
+
+    [Fact]
+    public void Map_RecordType_MissingRequiredValues_ThrowsEnvVaultException()
+    {
+        // Arrange
+        RequiredRecordConfig expected = new("EnvVault", 8080);
+        StubEnvironment environment = new(new Dictionary<string, string>());
+
+        // Act
+        Action act = () => EnvBinder.Map<RequiredRecordConfig>(environment);
+
+        // Assert
+        EnvVaultException exception = act.Should().Throw<EnvVaultException>().Which;
+        exception.Errors.Should().HaveCount(2);
+        exception.Errors.Should().ContainSingle(error => error.Contains("APP_NAME", StringComparison.Ordinal));
+        exception.Errors.Should().ContainSingle(error => error.Contains("APP_PORT", StringComparison.Ordinal));
+
+        expected.Name.Should().Be("EnvVault");
+        expected.Port.Should().Be(8080);
+    }
+
+    [Fact]
+    public void Map_ClassType_ParseFailure_ThrowsEnvVaultException()
+    {
+        // Arrange
+        ParseErrorConfig expected = new();
+        expected.Port = 8080;
+        StubEnvironment environment = new(new Dictionary<string, string>
+        {
+            ["APP_PORT"] = "not-a-number",
+        });
+
+        // Act
+        Action act = () => EnvBinder.Map<ParseErrorConfig>(environment);
+
+        // Assert
+        EnvVaultException exception = act.Should().Throw<EnvVaultException>().Which;
+        exception.Errors.Should().HaveCount(1);
+        exception.Errors.Should().ContainSingle(error => error.Contains("APP_PORT", StringComparison.Ordinal));
+
+        expected.Port.Should().Be(8080);
+    }
+
+    [Fact]
+    public void Map_RecordType_MissingOptionalValue_UsesConstructorDefault()
+    {
+        // Arrange
+        DefaultPortConfig expected = new(8080);
+        StubEnvironment environment = new(new Dictionary<string, string>());
+
+        // Act
+        DefaultPortConfig result = EnvBinder.Map<DefaultPortConfig>(environment);
+
+        // Assert
+        result.Port.Should().Be(expected.Port);
+    }
+
+    private sealed class StubEnvironment : IEnvironmentVariableProvider
+    {
+        private readonly IReadOnlyDictionary<string, string> _values;
+
+        public StubEnvironment(IReadOnlyDictionary<string, string> values)
+        {
+            _values = values;
+        }
+
+        public string? Get(string key)
+        {
+            ArgumentNullException.ThrowIfNull(key);
+
+            return _values.GetValueOrDefault(key);
+        }
+    }
+}

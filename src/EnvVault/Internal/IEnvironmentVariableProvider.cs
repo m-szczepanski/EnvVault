@@ -3,7 +3,7 @@ namespace EnvVault.Internal;
 /// <summary>
 /// Provides access to environment variables for binding.
 /// </summary>
-internal interface IEnvironmentVariableProvider
+public interface IEnvironmentVariableProvider
 {
     /// <summary>
     /// Gets the environment variable value for the specified key.
