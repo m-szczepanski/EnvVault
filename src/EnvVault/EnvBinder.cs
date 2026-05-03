@@ -120,10 +120,27 @@ public static class EnvBinder
         IEnvironmentVariableProvider provider)
     {
         List<string> errors = new();
-        object? instance = Activator.CreateInstance(targetType);
+        object? instance;
+        try
+        {
+            instance = Activator.CreateInstance(targetType);
+        }
+        catch (MissingMethodException ex)
+        {
+            throw new InvalidOperationException(
+                $"Type '{targetType}' must have a public parameterless constructor.", ex);
+        }
+        catch (MemberAccessException ex)
+        {
+            throw new InvalidOperationException(
+                $"Type '{targetType}' must have a public parameterless constructor.", ex);
+        }
+
         if (instance is null)
+        {
             throw new InvalidOperationException(
                 $"Type '{targetType}' must have a public parameterless constructor.");
+        }
 
         foreach (KeyValuePair<string, ConfigurationEntry> pair in entries)
         {

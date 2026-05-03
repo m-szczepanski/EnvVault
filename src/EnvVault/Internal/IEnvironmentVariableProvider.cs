@@ -1,4 +1,4 @@
-namespace EnvVault.Internal;
+namespace EnvVault;
 
 /// <summary>
 /// Provides access to environment variables for binding.
