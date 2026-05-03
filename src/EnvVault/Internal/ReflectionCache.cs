@@ -23,10 +23,33 @@ internal static class ReflectionCache
     [RequiresUnreferencedCode("Uses reflection to discover configuration entries.")]
     private static FrozenDictionary<string, ConfigurationEntry> BuildEntries(Type targetType)
     {
-        ConstructorInfo constructor = SelectConstructor(targetType);
-        ParameterInfo[] parameters = constructor.GetParameters();
-
         Dictionary<string, ConfigurationEntry> entries = new(StringComparer.Ordinal);
+
+        ConstructorInfo? constructor = SelectConstructor(targetType);
+        if (constructor is not null)
+        {
+            AddConstructorEntries(entries, targetType, constructor);
+            return entries.ToFrozenDictionary(StringComparer.Ordinal);
+        }
+
+        AddPropertyEntries(entries, targetType);
+
+        if (entries.Count == 0)
+        {
+            throw new InvalidOperationException(
+                $"Type '{targetType}' does not define any [Env] bindings.");
+        }
+
+        return entries.ToFrozenDictionary(StringComparer.Ordinal);
+    }
+
+    [RequiresUnreferencedCode("Uses reflection to discover configuration entries.")]
+    private static void AddConstructorEntries(
+        Dictionary<string, ConfigurationEntry> entries,
+        Type targetType,
+        ConstructorInfo constructor)
+    {
+        ParameterInfo[] parameters = constructor.GetParameters();
 
         foreach (ParameterInfo parameter in parameters)
         {
@@ -36,8 +59,10 @@ internal static class ReflectionCache
                     $"Constructor parameter '{parameter.Name}' on type '{targetType}' must be annotated with [Env].");
 
             if (entries.ContainsKey(attribute.Key))
+            {
                 throw new InvalidOperationException(
                     $"Duplicate environment key '{attribute.Key}' on type '{targetType}'.");
+            }
 
             Func<string, object> parser = ValueParser.CreateParser(parameter.ParameterType);
 
@@ -53,12 +78,56 @@ internal static class ReflectionCache
                 Property = null,
             });
         }
+    }
 
-        return entries.ToFrozenDictionary(StringComparer.Ordinal);
+    [RequiresUnreferencedCode("Uses reflection to discover configuration entries.")]
+    private static void AddPropertyEntries(Dictionary<string, ConfigurationEntry> entries, Type targetType)
+    {
+        PropertyInfo[] properties = targetType.GetProperties(BindingFlags.Public | BindingFlags.Instance);
+        foreach (PropertyInfo property in properties)
+        {
+            EnvAttribute? attribute = property.GetCustomAttribute<EnvAttribute>(inherit: true);
+            if (attribute is null)
+            {
+                continue;
+            }
+
+            if (property.GetIndexParameters().Length != 0)
+            {
+                throw new InvalidOperationException(
+                    $"Indexed property '{property.Name}' on type '{targetType}' cannot be annotated with [Env].");
+            }
+
+            if (property.SetMethod is null)
+            {
+                throw new InvalidOperationException(
+                    $"Property '{property.Name}' on type '{targetType}' must be settable when annotated with [Env].");
+            }
+
+            if (entries.ContainsKey(attribute.Key))
+            {
+                throw new InvalidOperationException(
+                    $"Duplicate environment key '{attribute.Key}' on type '{targetType}'.");
+            }
+
+            Func<string, object> parser = ValueParser.CreateParser(property.PropertyType);
+
+            entries.Add(attribute.Key, new ConfigurationEntry
+            {
+                Key = attribute.Key,
+                TargetType = property.PropertyType,
+                Required = attribute.Required,
+                Default = attribute.Default,
+                Parser = parser,
+                Source = EntrySource.Property,
+                Parameter = null,
+                Property = property,
+            });
+        }
     }
 
     [RequiresUnreferencedCode("Uses reflection to select the constructor with [Env] parameters.")]
-    private static ConstructorInfo SelectConstructor(Type targetType)
+    private static ConstructorInfo? SelectConstructor(Type targetType)
     {
         ConstructorInfo[] constructors = targetType.GetConstructors(BindingFlags.Public | BindingFlags.Instance);
         ConstructorInfo? selected = null;
@@ -98,10 +167,6 @@ internal static class ReflectionCache
 
             selected = constructor;
         }
-
-        if (selected is null)
-            throw new InvalidOperationException(
-                $"Type '{targetType}' does not define a constructor with [Env] parameters.");
 
         return selected;
     }
