@@ -131,4 +131,31 @@ public sealed class ValueParserTests
         // Assert
         act.Should().Throw<FormatException>();
     }
+
+    [Fact]
+    public void Parse_NullableInt_ReturnsCorrectValue()
+    {
+        // Arrange
+        string value = "42";
+
+        // Act
+        object result = ValueParser.Parse(value, typeof(int?));
+
+        // Assert
+        result.Should().Be(42);
+    }
+
+    [Fact]
+    public void Parse_NullableGuid_ReturnsCorrectValue()
+    {
+        // Arrange
+        Guid expected = Guid.Parse("c1a8b449-5aa6-4a73-a79c-9e419e9a2c6d");
+        string value = expected.ToString();
+
+        // Act
+        object result = ValueParser.Parse(value, typeof(Guid?));
+
+        // Assert
+        result.Should().Be(expected);
+    }
 }

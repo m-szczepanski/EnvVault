@@ -1,4 +1,6 @@
+using System;
 using System.Collections.Concurrent;
+using System.Diagnostics.CodeAnalysis;
 using System.Globalization;
 using System.Reflection;
 
@@ -9,24 +11,48 @@ internal static class ValueParser
     private static readonly ConcurrentDictionary<Type, MethodInfo> ParsableMethodCache = new();
     private static readonly ConcurrentDictionary<Type, Func<string, object>> ParsableDelegateCache = new();
     private static readonly ConcurrentDictionary<Type, bool> ParsableTypeCache = new();
-    private static readonly MethodInfo ParseParsableDefinition =
-        typeof(ValueParser).GetMethod(nameof(ParseParsable), BindingFlags.NonPublic | BindingFlags.Static)
-        ?? throw new InvalidOperationException("ParseParsable method could not be located.");
+    private static readonly MethodInfo ParseParsableDefinition = GetParseParsableDefinition();
 
+    [RequiresUnreferencedCode("Uses reflection to build parsers for IParsable<T> targets.")]
     internal static object Parse(string value, Type targetType)
     {
         ArgumentNullException.ThrowIfNull(value);
         ArgumentNullException.ThrowIfNull(targetType);
 
+        Func<string, object> parser = CreateParser(targetType);
+        return Parse(value, parser);
+    }
+
+    internal static object Parse(string value, Func<string, object> parser)
+    {
+        ArgumentNullException.ThrowIfNull(value);
+        ArgumentNullException.ThrowIfNull(parser);
+
+        object result = parser(value);
+        return result ?? throw new InvalidOperationException("Parsed value was null.");
+    }
+
+    [RequiresUnreferencedCode("Uses reflection to build IParsable<T> parser delegates.")]
+    internal static Func<string, object> CreateParser(Type targetType)
+    {
+        ArgumentNullException.ThrowIfNull(targetType);
+
+        Type? underlyingType = Nullable.GetUnderlyingType(targetType);
+        
+        if (underlyingType is not null)
+            targetType = underlyingType;
+
         if (targetType == typeof(string))
-            return value;
+            return static value => value;
 
         if (targetType.IsEnum)
-            return Enum.Parse(targetType, value, ignoreCase: true);
+        {
+            Type enumType = targetType;
+            return value => Enum.Parse(enumType, value, ignoreCase: true);
+        }
 
         if (ImplementsParsable(targetType))
-        {
-            Func<string, object> parser = ParsableDelegateCache.GetOrAdd(targetType, static type =>
+            return ParsableDelegateCache.GetOrAdd(targetType, static type =>
             {
                 MethodInfo parseMethod = ParsableMethodCache.GetOrAdd(type, static t =>
                     ParseParsableDefinition.MakeGenericMethod(t));
@@ -34,13 +60,17 @@ internal static class ValueParser
                 return (Func<string, object>)parseMethod.CreateDelegate(typeof(Func<string, object>));
             });
 
-            object result = parser(value);
-            return result ?? throw new InvalidOperationException("Parsed value was null.");
-        }
-
         throw new NotSupportedException($"Type '{targetType}' is not supported.");
     }
 
+    [RequiresUnreferencedCode("Uses reflection to locate ParseParsable for IParsable<T> bindings.")]
+    private static MethodInfo GetParseParsableDefinition()
+    {
+        return typeof(ValueParser).GetMethod(nameof(ParseParsable), BindingFlags.NonPublic | BindingFlags.Static)
+            ?? throw new InvalidOperationException("ParseParsable method could not be located.");
+    }
+
+    [RequiresUnreferencedCode("Uses reflection to inspect IParsable<T> implementations.")]
     private static bool ImplementsParsable(Type targetType)
     {
         return ParsableTypeCache.GetOrAdd(targetType, static type =>
