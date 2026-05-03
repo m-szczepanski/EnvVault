@@ -1,0 +1,29 @@
+Microsoft Visual Studio Solution File, Format Version 12.00
+# Visual Studio Version 18
+VisualStudioVersion = 18.5.2
+MinimumVisualStudioVersion = 10.0.40219.1
+Project("{9A19103F-16F7-4668-BE54-9A1E7A4F7556}") = "EnvVault", "src\\EnvVault\\EnvVault.csproj", "{7AD5C41C-62ED-41E3-8062-1A3A6D9F3BDE}"
+EndProject
+Project("{9A19103F-16F7-4668-BE54-9A1E7A4F7556}") = "EnvVault.Tests", "tests\\EnvVault.Tests\\EnvVault.Tests.csproj", "{BC0AD4DF-3994-4087-A2C9-59D70E69B986}"
+EndProject
+Project("{2150E333-8FDC-42A3-9474-1A3956D46DE8}") = ".github", ".github", "{C78D49F3-2C5A-4BD0-BFFC-18C2F0A919D1}"
+	ProjectSection(SolutionItems) = preProject
+		.github\\workflows\\ci.yml = .github\\workflows\\ci.yml
+	EndProjectSection
+EndProject
+Global
+	GlobalSection(SolutionConfigurationPlatforms) = preSolution
+		Debug|Any CPU = Debug|Any CPU
+		Release|Any CPU = Release|Any CPU
+	EndGlobalSection
+	GlobalSection(ProjectConfigurationPlatforms) = postSolution
+		{7AD5C41C-62ED-41E3-8062-1A3A6D9F3BDE}.Debug|Any CPU.ActiveCfg = Debug|Any CPU
+		{7AD5C41C-62ED-41E3-8062-1A3A6D9F3BDE}.Debug|Any CPU.Build.0 = Debug|Any CPU
+		{7AD5C41C-62ED-41E3-8062-1A3A6D9F3BDE}.Release|Any CPU.ActiveCfg = Release|Any CPU
+		{7AD5C41C-62ED-41E3-8062-1A3A6D9F3BDE}.Release|Any CPU.Build.0 = Release|Any CPU
+		{BC0AD4DF-3994-4087-A2C9-59D70E69B986}.Debug|Any CPU.ActiveCfg = Debug|Any CPU
+		{BC0AD4DF-3994-4087-A2C9-59D70E69B986}.Debug|Any CPU.Build.0 = Debug|Any CPU
+		{BC0AD4DF-3994-4087-A2C9-59D70E69B986}.Release|Any CPU.ActiveCfg = Release|Any CPU
+		{BC0AD4DF-3994-4087-A2C9-59D70E69B986}.Release|Any CPU.Build.0 = Release|Any CPU
+	EndGlobalSection
+EndGlobal
