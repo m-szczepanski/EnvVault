@@ -66,6 +66,19 @@ public sealed class ValueParserTests
     }
 
     [Fact]
+    public void Parse_NumericEnumValue_ThrowsArgumentException()
+    {
+        // Arrange
+        string value = "123";
+
+        // Act
+        Action act = () => ValueParser.Parse(value, typeof(SampleColor));
+
+        // Assert
+        act.Should().Throw<ArgumentException>();
+    }
+
+    [Fact]
     public void Parse_Int_ReturnsCorrectValue()
     {
         // Arrange

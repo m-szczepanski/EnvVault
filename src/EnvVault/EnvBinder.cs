@@ -24,8 +24,15 @@ public static class EnvBinder
         return Map<T>(SystemEnvironmentProvider.Instance);
     }
 
+    /// <summary>
+    /// Maps environment variables from the specified provider into a new instance of <typeparamref name="T"/>.
+    /// </summary>
+    /// <typeparam name="T">The configuration type to populate.</typeparam>
+    /// <param name="provider">The environment variable provider to read values from.</param>
+    /// <returns>The populated configuration instance.</returns>
+    /// <exception cref="ArgumentNullException">Thrown when <paramref name="provider"/> is <see langword="null"/>.</exception>
     [RequiresUnreferencedCode("Uses reflection to construct and populate configuration types.")]
-    internal static T Map<T>(IEnvironmentVariableProvider provider)
+    public static T Map<T>(IEnvironmentVariableProvider provider)
     {
         ArgumentNullException.ThrowIfNull(provider);
 
@@ -47,9 +54,7 @@ public static class EnvBinder
         {
             ConfigurationEntry entry = pair.Value;
             if (entry.Source != EntrySource.ConstructorParameter)
-            {
                 continue;
-            }
 
             if (entry.Parameter is null)
                 throw new InvalidOperationException(
@@ -85,10 +90,10 @@ public static class EnvBinder
                 ?? throw new InvalidOperationException(
                     $"Constructor entry for key '{entry.Key}' is missing parameter metadata.");
 
-            if (!TryGetRawValue(entry, provider, errors, out string? raw))
+            if (!TryGetRawValue(entry, provider, errors, out string raw))
             {
                 if (!entry.Required)
-                    arguments[parameter.Position] = GetDefaultValue(entry.TargetType);
+                    arguments[parameter.Position] = GetParameterDefaultValue(parameter, entry.TargetType);
 
                 continue;
             }
@@ -130,7 +135,7 @@ public static class EnvBinder
                 ?? throw new InvalidOperationException(
                     $"Property entry for key '{entry.Key}' is missing property metadata.");
 
-            if (!TryGetRawValue(entry, provider, errors, out string? raw))
+            if (!TryGetRawValue(entry, provider, errors, out string raw))
                 continue;
 
             if (!TryParseValue(entry, raw, errors, out object? parsed))
@@ -207,5 +212,15 @@ public static class EnvBinder
     private static object? GetDefaultValue(Type targetType)
     {
         return targetType.IsValueType ? Activator.CreateInstance(targetType) : null;
+    }
+
+    private static object? GetParameterDefaultValue(ParameterInfo parameter, Type targetType)
+    {
+        if (parameter.HasDefaultValue && parameter.DefaultValue != DBNull.Value && parameter.DefaultValue != Missing.Value)
+        {
+            return parameter.DefaultValue;
+        }
+
+        return GetDefaultValue(targetType);
     }
 }

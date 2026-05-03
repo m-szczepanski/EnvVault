@@ -32,6 +32,19 @@ public sealed class ReflectionCacheTests
         public string Name { get; } = string.Empty;
     }
 
+    private sealed class MixedConstructorPropertyConfig
+    {
+        public MixedConstructorPropertyConfig([Env("APP_NAME")] string name)
+        {
+            Name = name;
+        }
+
+        public string Name { get; }
+
+        [Env("APP_PORT")]
+        public int Port { get; set; }
+    }
+
     [Fact]
     public void GetEntries_RecordType_ReturnsConstructorEntries()
     {
@@ -130,6 +143,19 @@ public sealed class ReflectionCacheTests
     {
         // Arrange
         Type targetType = typeof(ReadOnlyConfig);
+
+        // Act
+        Action act = () => ReflectionCache.GetEntries(targetType);
+
+        // Assert
+        act.Should().Throw<InvalidOperationException>();
+    }
+
+    [Fact]
+    public void GetEntries_MixedConstructorAndPropertyEnv_ThrowsInvalidOperationException()
+    {
+        // Arrange
+        Type targetType = typeof(MixedConstructorPropertyConfig);
 
         // Act
         Action act = () => ReflectionCache.GetEntries(targetType);

@@ -48,7 +48,7 @@ internal static class ValueParser
         if (targetType.IsEnum)
         {
             Type enumType = targetType;
-            return value => Enum.Parse(enumType, value, ignoreCase: true);
+            return value => ParseEnumValue(enumType, value);
         }
 
         if (ImplementsParsable(targetType))
@@ -93,5 +93,64 @@ internal static class ValueParser
         ArgumentNullException.ThrowIfNull(value);
 
         return T.Parse(value, CultureInfo.InvariantCulture);
+    }
+
+    private static object ParseEnumValue(Type enumType, string value)
+    {
+        object parsed = Enum.Parse(enumType, value, ignoreCase: true);
+        if (!IsValidEnumValue(enumType, value, parsed))
+            throw new ArgumentException($"Value '{value}' is not valid for enum '{enumType}'.", nameof(value));
+
+        return parsed;
+    }
+
+    private static bool IsValidEnumValue(Type enumType, string raw, object parsed)
+    {
+        if (Enum.IsDefined(enumType, parsed))
+            return true;
+
+        if (!enumType.IsDefined(typeof(FlagsAttribute), inherit: false))
+            return false;
+
+        string[] tokens = raw.Split(',', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries);
+        if (tokens.Length == 0)
+            return false;
+
+        foreach (string token in tokens)
+        {
+            if (IsNumericToken(token))
+                return false;
+
+            if (!Enum.TryParse(enumType, token, ignoreCase: true, out object? single))
+                return false;
+
+            if (!Enum.IsDefined(enumType, single))
+                return false;
+        }
+
+        return true;
+    }
+
+    private static bool IsNumericToken(string value)
+    {
+        if (value.Length == 0)
+            return false;
+
+        int start = 0;
+        if (value[0] is '+' or '-')
+        {
+            if (value.Length == 1)
+                return false;
+
+            start = 1;
+        }
+
+        for (int i = start; i < value.Length; i++)
+        {
+            if (!char.IsDigit(value[i]))
+                return false;
+        }
+
+        return true;
     }
 }

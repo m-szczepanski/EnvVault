@@ -28,6 +28,10 @@ internal static class ReflectionCache
         ConstructorInfo? constructor = SelectConstructor(targetType);
         if (constructor is not null)
         {
+            if (HasEnvProperties(targetType))
+                throw new InvalidOperationException(
+                    $"Type '{targetType}' cannot mix [Env] constructor parameters with [Env] properties.");
+
             AddConstructorEntries(entries, targetType, constructor);
             return entries.ToFrozenDictionary(StringComparer.Ordinal);
         }
@@ -35,10 +39,8 @@ internal static class ReflectionCache
         AddPropertyEntries(entries, targetType);
 
         if (entries.Count == 0)
-        {
             throw new InvalidOperationException(
                 $"Type '{targetType}' does not define any [Env] bindings.");
-        }
 
         return entries.ToFrozenDictionary(StringComparer.Ordinal);
     }
@@ -59,10 +61,8 @@ internal static class ReflectionCache
                     $"Constructor parameter '{parameter.Name}' on type '{targetType}' must be annotated with [Env].");
 
             if (entries.ContainsKey(attribute.Key))
-            {
                 throw new InvalidOperationException(
                     $"Duplicate environment key '{attribute.Key}' on type '{targetType}'.");
-            }
 
             Func<string, object> parser = ValueParser.CreateParser(parameter.ParameterType);
 
@@ -88,27 +88,19 @@ internal static class ReflectionCache
         {
             EnvAttribute? attribute = property.GetCustomAttribute<EnvAttribute>(inherit: true);
             if (attribute is null)
-            {
                 continue;
-            }
 
             if (property.GetIndexParameters().Length != 0)
-            {
                 throw new InvalidOperationException(
                     $"Indexed property '{property.Name}' on type '{targetType}' cannot be annotated with [Env].");
-            }
 
             if (property.SetMethod is null)
-            {
                 throw new InvalidOperationException(
                     $"Property '{property.Name}' on type '{targetType}' must be settable when annotated with [Env].");
-            }
 
             if (entries.ContainsKey(attribute.Key))
-            {
                 throw new InvalidOperationException(
                     $"Duplicate environment key '{attribute.Key}' on type '{targetType}'.");
-            }
 
             Func<string, object> parser = ValueParser.CreateParser(property.PropertyType);
 
@@ -124,6 +116,19 @@ internal static class ReflectionCache
                 Property = property,
             });
         }
+    }
+
+    [RequiresUnreferencedCode("Uses reflection to detect [Env] properties.")]
+    private static bool HasEnvProperties(Type targetType)
+    {
+        PropertyInfo[] properties = targetType.GetProperties(BindingFlags.Public | BindingFlags.Instance);
+        foreach (PropertyInfo property in properties)
+        {
+            if (property.GetCustomAttribute<EnvAttribute>(inherit: true) is not null)
+                return true;
+        }
+
+        return false;
     }
 
     [RequiresUnreferencedCode("Uses reflection to select the constructor with [Env] parameters.")]

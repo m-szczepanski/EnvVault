@@ -33,6 +33,9 @@ public sealed class EnvBinderTests
         public int Port { get; set; }
     }
 
+    private sealed record DefaultPortConfig(
+        [param: Env("APP_PORT")] int Port = 8080);
+
     [Fact]
     public void Map_RecordType_ReturnsPopulatedInstance()
     {
@@ -113,6 +116,20 @@ public sealed class EnvBinderTests
         exception.Errors.Should().ContainSingle(error => error.Contains("APP_PORT", StringComparison.Ordinal));
 
         expected.Port.Should().Be(8080);
+    }
+
+    [Fact]
+    public void Map_RecordType_MissingOptionalValue_UsesConstructorDefault()
+    {
+        // Arrange
+        DefaultPortConfig expected = new(8080);
+        StubEnvironment environment = new(new Dictionary<string, string>());
+
+        // Act
+        DefaultPortConfig result = EnvBinder.Map<DefaultPortConfig>(environment);
+
+        // Assert
+        result.Port.Should().Be(expected.Port);
     }
 
     private sealed class StubEnvironment : IEnvironmentVariableProvider
