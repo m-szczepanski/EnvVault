@@ -23,6 +23,15 @@ public sealed class EnvBinderTests
         public int Port { get; set; }
     }
 
+    private sealed class PropertyDefaultPortConfig
+    {
+        [Env("APP_NAME", Required = true)]
+        public string Name { get; set; } = string.Empty;
+
+        [Env("APP_PORT")]
+        public int Port { get; set; } = 9000;
+    }
+
     private sealed record RequiredRecordConfig(
         [param: Env("APP_NAME", Required = true)] string Name,
         [param: Env("APP_PORT", Required = true)] int Port);
@@ -135,6 +144,44 @@ public sealed class EnvBinderTests
     }
 
     [Fact]
+    public void Map_ClassType_EmptyRequiredValue_ThrowsEnvVaultException()
+    {
+        // Arrange
+        StubEnvironment environment = new(new Dictionary<string, string>
+        {
+            ["APP_NAME"] = string.Empty,
+            ["APP_PORT"] = "8081",
+        });
+
+        // Act
+        Action act = () => EnvBinder.Map<PropertyConfig>(environment);
+
+        // Assert
+        EnvVaultException exception = act.Should().Throw<EnvVaultException>().Which;
+        exception.Errors.Should().HaveCount(1);
+        exception.Errors.Should().ContainSingle(error => error.Contains("APP_NAME", StringComparison.Ordinal));
+    }
+
+    [Fact]
+    public void Map_ClassType_WhitespaceRequiredValue_ThrowsEnvVaultException()
+    {
+        // Arrange
+        StubEnvironment environment = new(new Dictionary<string, string>
+        {
+            ["APP_NAME"] = "   ",
+            ["APP_PORT"] = "8081",
+        });
+
+        // Act
+        Action act = () => EnvBinder.Map<PropertyConfig>(environment);
+
+        // Assert
+        EnvVaultException exception = act.Should().Throw<EnvVaultException>().Which;
+        exception.Errors.Should().HaveCount(1);
+        exception.Errors.Should().ContainSingle(error => error.Contains("APP_NAME", StringComparison.Ordinal));
+    }
+
+    [Fact]
     public void Map_ClassType_ParseFailure_ThrowsEnvVaultException()
     {
         // Arrange
@@ -201,6 +248,46 @@ public sealed class EnvBinderTests
         DefaultPortConfig result = EnvBinder.Map<DefaultPortConfig>(environment);
 
         // Assert
+        result.Port.Should().Be(expected.Port);
+    }
+
+    [Fact]
+    public void Map_ClassType_EmptyOptionalValue_UsesPropertyDefault()
+    {
+        // Arrange
+        PropertyDefaultPortConfig expected = new();
+        expected.Name = "EnvVault";
+        StubEnvironment environment = new(new Dictionary<string, string>
+        {
+            ["APP_NAME"] = "EnvVault",
+            ["APP_PORT"] = string.Empty,
+        });
+
+        // Act
+        PropertyDefaultPortConfig result = EnvBinder.Map<PropertyDefaultPortConfig>(environment);
+
+        // Assert
+        result.Name.Should().Be(expected.Name);
+        result.Port.Should().Be(expected.Port);
+    }
+
+    [Fact]
+    public void Map_ClassType_WhitespaceOptionalValue_UsesPropertyDefault()
+    {
+        // Arrange
+        PropertyDefaultPortConfig expected = new();
+        expected.Name = "EnvVault";
+        StubEnvironment environment = new(new Dictionary<string, string>
+        {
+            ["APP_NAME"] = "EnvVault",
+            ["APP_PORT"] = "  ",
+        });
+
+        // Act
+        PropertyDefaultPortConfig result = EnvBinder.Map<PropertyDefaultPortConfig>(environment);
+
+        // Assert
+        result.Name.Should().Be(expected.Name);
         result.Port.Should().Be(expected.Port);
     }
 

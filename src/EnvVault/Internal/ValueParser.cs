@@ -12,6 +12,7 @@ internal static class ValueParser
     private static readonly ConcurrentDictionary<Type, Func<string, object>> ParsableDelegateCache = new();
     private static readonly ConcurrentDictionary<Type, bool> ParsableTypeCache = new();
     private static readonly MethodInfo ParseParsableDefinition = GetParseParsableDefinition();
+    private static readonly string[] DateFormats = ["dd/MM/yyyy", "dd-MM-yyyy", "dd.MM.yyyy"];
 
     [RequiresUnreferencedCode("Uses reflection to build parsers for IParsable<T> targets.")]
     internal static object Parse(string value, Type targetType)
@@ -44,6 +45,12 @@ internal static class ValueParser
 
         if (targetType == typeof(string))
             return static value => value;
+
+        if (targetType == typeof(DateOnly))
+            return static value => ParseDateOnly(value);
+
+        if (targetType == typeof(DateTime))
+            return static value => ParseDateTime(value);
 
         if (targetType == typeof(Uri))
             return static value => new Uri(value, UriKind.Absolute);
@@ -96,6 +103,34 @@ internal static class ValueParser
         ArgumentNullException.ThrowIfNull(value);
 
         return T.Parse(value, CultureInfo.InvariantCulture);
+    }
+
+    private static DateOnly ParseDateOnly(string value)
+    {
+        ArgumentNullException.ThrowIfNull(value);
+
+        if (!DateOnly.TryParseExact(value, DateFormats, CultureInfo.InvariantCulture, DateTimeStyles.None,
+                out DateOnly parsed))
+        {
+            throw new FormatException(
+                $"Value '{value}' must match one of the following formats: dd/mm/yyyy, dd-mm-yyyy, or dd.mm.yyyy.");
+        }
+
+        return parsed;
+    }
+
+    private static DateTime ParseDateTime(string value)
+    {
+        ArgumentNullException.ThrowIfNull(value);
+
+        if (!DateTime.TryParseExact(value, DateFormats, CultureInfo.InvariantCulture, DateTimeStyles.None,
+                out DateTime parsed))
+        {
+            throw new FormatException(
+                $"Value '{value}' must match one of the following formats: dd/mm/yyyy, dd-mm-yyyy, or dd.mm.yyyy.");
+        }
+
+        return parsed;
     }
 
     private static object ParseEnumValue(Type enumType, string value)

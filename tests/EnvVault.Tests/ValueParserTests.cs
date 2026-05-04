@@ -204,54 +204,113 @@ public sealed class ValueParserTests
     public void Parse_DateTime_ReturnsCorrectValue()
     {
         // Arrange
-        string value = "2024-12-31T23:59:59";
-        DateTime expected = DateTime.Parse(value, CultureInfo.InvariantCulture);
+        string value = "05/04/2024";
+        DateTime expected = new(2024, 4, 5);
+        CultureInfo originalCulture = CultureInfo.CurrentCulture;
 
-        // Act
-        object result = ValueParser.Parse(value, typeof(DateTime));
+        try
+        {
+            // Act
+            CultureInfo.CurrentCulture = new CultureInfo("en-US");
+            object result = ValueParser.Parse(value, typeof(DateTime));
 
-        // Assert
-        result.Should().Be(expected);
+            // Assert
+            result.Should().Be(expected);
+        }
+        finally
+        {
+            CultureInfo.CurrentCulture = originalCulture;
+        }
     }
 
     [Fact]
     public void Parse_MalformedDateTime_ThrowsFormatException()
     {
         // Arrange
-        string value = "not-a-date";
+        string value = "04/13/2024";
+        CultureInfo originalCulture = CultureInfo.CurrentCulture;
 
-        // Act
-        Action act = () => ValueParser.Parse(value, typeof(DateTime));
+        try
+        {
+            // Act
+            CultureInfo.CurrentCulture = new CultureInfo("en-US");
+            Action act = () => ValueParser.Parse(value, typeof(DateTime));
 
-        // Assert
-        act.Should().Throw<FormatException>();
+            // Assert
+            act.Should().Throw<FormatException>();
+        }
+        finally
+        {
+            CultureInfo.CurrentCulture = originalCulture;
+        }
     }
 
     [Fact]
     public void Parse_DateOnly_ReturnsCorrectValue()
     {
         // Arrange
-        string value = "2024-05-04";
-        DateOnly expected = DateOnly.Parse(value, CultureInfo.InvariantCulture);
+        string value = "05-04-2024";
+        DateOnly expected = new(2024, 4, 5);
+        CultureInfo originalCulture = CultureInfo.CurrentCulture;
 
-        // Act
-        object result = ValueParser.Parse(value, typeof(DateOnly));
+        try
+        {
+            // Act
+            CultureInfo.CurrentCulture = new CultureInfo("en-US");
+            object result = ValueParser.Parse(value, typeof(DateOnly));
 
-        // Assert
-        result.Should().Be(expected);
+            // Assert
+            result.Should().Be(expected);
+        }
+        finally
+        {
+            CultureInfo.CurrentCulture = originalCulture;
+        }
+    }
+
+    [Fact]
+    public void Parse_DateOnly_DotSeparated_ReturnsCorrectValue()
+    {
+        // Arrange
+        string value = "05.04.2024";
+        DateOnly expected = new(2024, 4, 5);
+        CultureInfo originalCulture = CultureInfo.CurrentCulture;
+
+        try
+        {
+            // Act
+            CultureInfo.CurrentCulture = new CultureInfo("en-US");
+            object result = ValueParser.Parse(value, typeof(DateOnly));
+
+            // Assert
+            result.Should().Be(expected);
+        }
+        finally
+        {
+            CultureInfo.CurrentCulture = originalCulture;
+        }
     }
 
     [Fact]
     public void Parse_MalformedDateOnly_ThrowsFormatException()
     {
         // Arrange
-        string value = "2024-02-30";
+        string value = "04-13-2024";
+        CultureInfo originalCulture = CultureInfo.CurrentCulture;
 
-        // Act
-        Action act = () => ValueParser.Parse(value, typeof(DateOnly));
+        try
+        {
+            // Act
+            CultureInfo.CurrentCulture = new CultureInfo("en-US");
+            Action act = () => ValueParser.Parse(value, typeof(DateOnly));
 
-        // Assert
-        act.Should().Throw<FormatException>();
+            // Assert
+            act.Should().Throw<FormatException>();
+        }
+        finally
+        {
+            CultureInfo.CurrentCulture = originalCulture;
+        }
     }
 
     [Fact]
