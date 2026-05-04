@@ -80,6 +80,8 @@ catch (EnvVaultException ex)
 [Env("DB_NAME")]                   string? Name  // null if absent
 ```
 
+> **Note:** Empty or whitespace-only strings are treated as missing values. Required variables will fail, optional values fall back to defaults.
+
 ### Plain class support
 
 Records are recommended, but plain classes with settable properties work too:

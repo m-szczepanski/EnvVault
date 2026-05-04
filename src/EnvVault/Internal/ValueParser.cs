@@ -12,6 +12,31 @@ internal static class ValueParser
     private static readonly ConcurrentDictionary<Type, Func<string, object>> ParsableDelegateCache = new();
     private static readonly ConcurrentDictionary<Type, bool> ParsableTypeCache = new();
     private static readonly MethodInfo ParseParsableDefinition = GetParseParsableDefinition();
+    private static readonly string[] DateOnlyFormats = ["dd/MM/yyyy", "dd-MM-yyyy", "dd.MM.yyyy"];
+    private static readonly string[] DateTimeFormats =
+    [
+        "dd/MM/yyyy",
+        "dd-MM-yyyy",
+        "dd.MM.yyyy",
+        "dd/MM/yyyy HH:mm",
+        "dd-MM-yyyy HH:mm",
+        "dd.MM.yyyy HH:mm",
+        "dd/MM/yyyy HH:mm:ss",
+        "dd-MM-yyyy HH:mm:ss",
+        "dd.MM.yyyy HH:mm:ss",
+        "dd/MM/yyyy HH:mm:ss.FFFFFFF",
+        "dd-MM-yyyy HH:mm:ss.FFFFFFF",
+        "dd.MM.yyyy HH:mm:ss.FFFFFFF",
+        "dd/MM/yyyy'T'HH:mm",
+        "dd-MM-yyyy'T'HH:mm",
+        "dd.MM.yyyy'T'HH:mm",
+        "dd/MM/yyyy'T'HH:mm:ss",
+        "dd-MM-yyyy'T'HH:mm:ss",
+        "dd.MM.yyyy'T'HH:mm:ss",
+        "dd/MM/yyyy'T'HH:mm:ss.FFFFFFF",
+        "dd-MM-yyyy'T'HH:mm:ss.FFFFFFF",
+        "dd.MM.yyyy'T'HH:mm:ss.FFFFFFF",
+    ];
 
     [RequiresUnreferencedCode("Uses reflection to build parsers for IParsable<T> targets.")]
     internal static object Parse(string value, Type targetType)
@@ -44,6 +69,15 @@ internal static class ValueParser
 
         if (targetType == typeof(string))
             return static value => value;
+
+        if (targetType == typeof(DateOnly))
+            return static value => ParseDateOnly(value);
+
+        if (targetType == typeof(DateTime))
+            return static value => ParseDateTime(value);
+
+        if (targetType == typeof(Uri))
+            return static value => new Uri(value, UriKind.Absolute);
 
         if (targetType.IsEnum)
         {
@@ -93,6 +127,35 @@ internal static class ValueParser
         ArgumentNullException.ThrowIfNull(value);
 
         return T.Parse(value, CultureInfo.InvariantCulture);
+    }
+
+    private static DateOnly ParseDateOnly(string value)
+    {
+        ArgumentNullException.ThrowIfNull(value);
+
+        if (!DateOnly.TryParseExact(value, DateOnlyFormats, CultureInfo.InvariantCulture, DateTimeStyles.None,
+                out DateOnly parsed))
+        {
+            throw new FormatException(
+            "Value must match one of the following date formats: dd/MM/yyyy, dd-MM-yyyy, dd.MM.yyyy.");
+        }
+
+        return parsed;
+    }
+
+    private static DateTime ParseDateTime(string value)
+    {
+        ArgumentNullException.ThrowIfNull(value);
+
+        if (!DateTime.TryParseExact(value, DateTimeFormats, CultureInfo.InvariantCulture, DateTimeStyles.None,
+                out DateTime parsed))
+        {
+            throw new FormatException(
+            "Value must use a day-first date format (dd/MM/yyyy, dd-MM-yyyy, dd.MM.yyyy) with optional time " +
+            "in 24-hour format (HH:mm[:ss[.fffffff]]) separated by a space or 'T'.");
+        }
+
+        return parsed;
     }
 
     private static object ParseEnumValue(Type enumType, string value)

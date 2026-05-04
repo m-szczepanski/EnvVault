@@ -18,6 +18,15 @@ public static class EnvBinder
     /// </summary>
     /// <typeparam name="T">The configuration type to populate.</typeparam>
     /// <returns>The populated configuration instance.</returns>
+    /// <exception cref="EnvVaultException">
+    /// Thrown when required variables are missing or values cannot be parsed.
+    /// </exception>
+    /// <exception cref="InvalidOperationException">
+    /// Thrown when the target type cannot be constructed or its bindings are invalid.
+    /// </exception>
+    /// <exception cref="NotSupportedException">
+    /// Thrown when a bound member uses an unsupported target type.
+    /// </exception>
     [RequiresUnreferencedCode("Uses reflection to construct and populate configuration types.")]
     public static T Map<T>()
     {
@@ -31,6 +40,15 @@ public static class EnvBinder
     /// <param name="provider">The environment variable provider to read values from.</param>
     /// <returns>The populated configuration instance.</returns>
     /// <exception cref="ArgumentNullException">Thrown when <paramref name="provider"/> is <see langword="null"/>.</exception>
+    /// <exception cref="EnvVaultException">
+    /// Thrown when required variables are missing or values cannot be parsed.
+    /// </exception>
+    /// <exception cref="InvalidOperationException">
+    /// Thrown when the target type cannot be constructed or its bindings are invalid.
+    /// </exception>
+    /// <exception cref="NotSupportedException">
+    /// Thrown when a bound member uses an unsupported target type.
+    /// </exception>
     [RequiresUnreferencedCode("Uses reflection to construct and populate configuration types.")]
     public static T Map<T>(IEnvironmentVariableProvider provider)
     {
@@ -174,7 +192,8 @@ public static class EnvBinder
         out string raw)
     {
         string? value = provider.Get(entry.Key);
-        if (value is not null)
+        // Empty and whitespace-only values are treated as absent.
+        if (!string.IsNullOrWhiteSpace(value))
         {
             raw = value;
             return true;
