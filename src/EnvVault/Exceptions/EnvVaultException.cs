@@ -13,6 +13,7 @@ public sealed class EnvVaultException : Exception
     /// Initializes a new instance of the <see cref="EnvVaultException"/> class.
     /// </summary>
     /// <param name="errors">The list of validation errors.</param>
+    /// <exception cref="ArgumentException">Thrown when <paramref name="errors"/> is empty.</exception>
     /// <exception cref="ArgumentNullException">Thrown when <paramref name="errors"/> is null.</exception>
     public EnvVaultException(IReadOnlyList<string> errors)
         : base(BuildMessage(ValidateErrors(errors)))
