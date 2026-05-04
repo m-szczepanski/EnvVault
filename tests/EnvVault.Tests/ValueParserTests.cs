@@ -1,4 +1,5 @@
 using System;
+using System.Globalization;
 using EnvVault.Internal;
 using FluentAssertions;
 using Xunit;
@@ -110,13 +111,174 @@ public sealed class ValueParserTests
     {
         // Arrange
         string value = "00:05:30";
-        TimeSpan expected = TimeSpan.Parse(value, System.Globalization.CultureInfo.InvariantCulture);
+        TimeSpan expected = TimeSpan.Parse(value, CultureInfo.InvariantCulture);
 
         // Act
         object result = ValueParser.Parse(value, typeof(TimeSpan));
 
         // Assert
         result.Should().Be(expected);
+    }
+
+    [Fact]
+    public void Parse_Double_ReturnsCorrectValue()
+    {
+        // Arrange
+        string value = "3.14159";
+        double expected = double.Parse(value, CultureInfo.InvariantCulture);
+
+        // Act
+        object result = ValueParser.Parse(value, typeof(double));
+
+        // Assert
+        result.Should().Be(expected);
+    }
+
+    [Fact]
+    public void Parse_MalformedDouble_ThrowsFormatException()
+    {
+        // Arrange
+        string value = "1.2.3";
+
+        // Act
+        Action act = () => ValueParser.Parse(value, typeof(double));
+
+        // Assert
+        act.Should().Throw<FormatException>();
+    }
+
+    [Fact]
+    public void Parse_Decimal_ReturnsCorrectValue()
+    {
+        // Arrange
+        string value = "1234.50";
+        decimal expected = decimal.Parse(value, CultureInfo.InvariantCulture);
+
+        // Act
+        object result = ValueParser.Parse(value, typeof(decimal));
+
+        // Assert
+        result.Should().Be(expected);
+    }
+
+    [Fact]
+    public void Parse_MalformedDecimal_ThrowsFormatException()
+    {
+        // Arrange
+        string value = "12.34.56";
+
+        // Act
+        Action act = () => ValueParser.Parse(value, typeof(decimal));
+
+        // Assert
+        act.Should().Throw<FormatException>();
+    }
+
+    [Fact]
+    public void Parse_Bool_ReturnsCorrectValue()
+    {
+        // Arrange
+        string value = "true";
+
+        // Act
+        object result = ValueParser.Parse(value, typeof(bool));
+
+        // Assert
+        result.Should().Be(true);
+    }
+
+    [Fact]
+    public void Parse_MalformedBool_ThrowsFormatException()
+    {
+        // Arrange
+        string value = "not-a-bool";
+
+        // Act
+        Action act = () => ValueParser.Parse(value, typeof(bool));
+
+        // Assert
+        act.Should().Throw<FormatException>();
+    }
+
+    [Fact]
+    public void Parse_DateTime_ReturnsCorrectValue()
+    {
+        // Arrange
+        string value = "2024-12-31T23:59:59";
+        DateTime expected = DateTime.Parse(value, CultureInfo.InvariantCulture);
+
+        // Act
+        object result = ValueParser.Parse(value, typeof(DateTime));
+
+        // Assert
+        result.Should().Be(expected);
+    }
+
+    [Fact]
+    public void Parse_MalformedDateTime_ThrowsFormatException()
+    {
+        // Arrange
+        string value = "not-a-date";
+
+        // Act
+        Action act = () => ValueParser.Parse(value, typeof(DateTime));
+
+        // Assert
+        act.Should().Throw<FormatException>();
+    }
+
+    [Fact]
+    public void Parse_DateOnly_ReturnsCorrectValue()
+    {
+        // Arrange
+        string value = "2024-05-04";
+        DateOnly expected = DateOnly.Parse(value, CultureInfo.InvariantCulture);
+
+        // Act
+        object result = ValueParser.Parse(value, typeof(DateOnly));
+
+        // Assert
+        result.Should().Be(expected);
+    }
+
+    [Fact]
+    public void Parse_MalformedDateOnly_ThrowsFormatException()
+    {
+        // Arrange
+        string value = "2024-02-30";
+
+        // Act
+        Action act = () => ValueParser.Parse(value, typeof(DateOnly));
+
+        // Assert
+        act.Should().Throw<FormatException>();
+    }
+
+    [Fact]
+    public void Parse_Uri_ReturnsCorrectValue()
+    {
+        // Arrange
+        string value = "https://example.com/path?x=1";
+        Uri expected = new(value, UriKind.Absolute);
+
+        // Act
+        object result = ValueParser.Parse(value, typeof(Uri));
+
+        // Assert
+        result.Should().Be(expected);
+    }
+
+    [Fact]
+    public void Parse_MalformedUri_ThrowsFormatException()
+    {
+        // Arrange
+        string value = "http://[::1";
+
+        // Act
+        Action act = () => ValueParser.Parse(value, typeof(Uri));
+
+        // Assert
+        act.Should().Throw<FormatException>();
     }
 
     [Fact]

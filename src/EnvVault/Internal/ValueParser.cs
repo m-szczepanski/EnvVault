@@ -45,6 +45,9 @@ internal static class ValueParser
         if (targetType == typeof(string))
             return static value => value;
 
+        if (targetType == typeof(Uri))
+            return static value => new Uri(value, UriKind.Absolute);
+
         if (targetType.IsEnum)
         {
             Type enumType = targetType;
