@@ -174,8 +174,8 @@ public static class EnvBinder
         out string raw)
     {
         string? value = provider.Get(entry.Key);
-        // Empty strings are treated as absent values.
-        if (!string.IsNullOrEmpty(value))
+        // Empty and whitespace-only values are treated as absent.
+        if (!string.IsNullOrWhiteSpace(value))
         {
             raw = value;
             return true;

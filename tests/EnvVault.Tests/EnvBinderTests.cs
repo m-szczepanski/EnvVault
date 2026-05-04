@@ -116,6 +116,25 @@ public sealed class EnvBinderTests
     }
 
     [Fact]
+    public void Map_RecordType_WhitespaceRequiredValue_ThrowsEnvVaultException()
+    {
+        // Arrange
+        StubEnvironment environment = new(new Dictionary<string, string>
+        {
+            ["APP_NAME"] = "   ",
+            ["APP_PORT"] = "8081",
+        });
+
+        // Act
+        Action act = () => EnvBinder.Map<RecordConfig>(environment);
+
+        // Assert
+        EnvVaultException exception = act.Should().Throw<EnvVaultException>().Which;
+        exception.Errors.Should().HaveCount(1);
+        exception.Errors.Should().ContainSingle(error => error.Contains("APP_NAME", StringComparison.Ordinal));
+    }
+
+    [Fact]
     public void Map_ClassType_ParseFailure_ThrowsEnvVaultException()
     {
         // Arrange
@@ -159,6 +178,23 @@ public sealed class EnvBinderTests
         StubEnvironment environment = new(new Dictionary<string, string>
         {
             ["APP_PORT"] = string.Empty,
+        });
+
+        // Act
+        DefaultPortConfig result = EnvBinder.Map<DefaultPortConfig>(environment);
+
+        // Assert
+        result.Port.Should().Be(expected.Port);
+    }
+
+    [Fact]
+    public void Map_RecordType_WhitespaceOptionalValue_UsesConstructorDefault()
+    {
+        // Arrange
+        DefaultPortConfig expected = new(8080);
+        StubEnvironment environment = new(new Dictionary<string, string>
+        {
+            ["APP_PORT"] = "  ",
         });
 
         // Act
