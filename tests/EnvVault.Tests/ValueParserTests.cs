@@ -204,8 +204,8 @@ public sealed class ValueParserTests
     public void Parse_DateTime_ReturnsCorrectValue()
     {
         // Arrange
-        string value = "05/04/2024";
-        DateTime expected = new(2024, 4, 5);
+        string value = "05/04/2024 13:45:00";
+        DateTime expected = new(2024, 4, 5, 13, 45, 0);
         CultureInfo originalCulture = CultureInfo.CurrentCulture;
 
         try
@@ -227,7 +227,7 @@ public sealed class ValueParserTests
     public void Parse_MalformedDateTime_ThrowsFormatException()
     {
         // Arrange
-        string value = "04/13/2024";
+        string value = "04/13/2024 13:45:00";
         CultureInfo originalCulture = CultureInfo.CurrentCulture;
 
         try
