@@ -1,5 +1,7 @@
 # EnvVault
 
+[![CI](https://github.com/m-szczepanski/EnvVault/actions/workflows/ci.yml/badge.svg)](https://github.com/m-szczepanski/EnvVault/actions/workflows/ci.yml) [![NuGet](https://img.shields.io/nuget/v/EnvVault?label=nuget)](https://www.nuget.org/packages/EnvVault)
+
 EnvVault is a high-performance, type-safe environment variable binder for .NET 10.
 It eliminates manual string parsing and provides a declarative, attribute-based way
 to manage application configuration — optimized for Docker, Kubernetes, and AWS Lambda.
@@ -12,7 +14,7 @@ to manage application configuration — optimized for Docker, Kubernetes, and AW
 - **Fail-Fast Validation** — throws a detailed exception at startup if configuration is missing or invalid. Your container will never run in a broken state due to a typo.
 - **Error Aggregation** — all missing / malformed variables are collected and reported in a _single_ exception, not one at a time.
 - **Attribute-Based Mapping** — declare your requirements with standard C# records or plain classes.
-- **Performance Optimized** — type metadata is scanned once and cached in a `FrozenDictionary`. Subsequent bindings are allocation-free.
+- **Performance Optimized** — type metadata is scanned once and cached in a `FrozenDictionary`. Subsequent bindings reuse cached metadata and avoid re-scanning type information, minimizing reflection overhead.
 - **Testable by Design** — inject an `IEnvironmentVariableProvider` in unit tests instead of mutating process environment variables.
 
 ## Installation
@@ -26,6 +28,7 @@ dotnet add package EnvVault
 ### 1. Define your configuration record
 
 ```csharp
+using System;
 using EnvVault.Attributes;
 
 public record ApiConfig(
@@ -42,7 +45,9 @@ public record ApiConfig(
 ### 2. Bind at startup
 
 ```csharp
+using System;
 using EnvVault;
+using EnvVault.Exceptions;
 
 try
 {
@@ -75,9 +80,13 @@ catch (EnvVaultException ex)
 ### Required vs Optional
 
 ```csharp
-[Env("DB_HOST", Required = true)]  string Host,  // exception if absent
-[Env("DB_PORT", Default = "5432")] int    Port,  // falls back to "5432"
-[Env("DB_NAME")]                   string? Name  // null if absent
+using EnvVault.Attributes;
+
+public record DbConfig(
+    [Env("DB_HOST", Required = true)]  string Host,  // exception if absent
+    [Env("DB_PORT", Default = "5432")] int    Port,  // falls back to "5432"
+    [Env("DB_NAME")]                   string? Name  // null if absent
+);
 ```
 
 > **Note:** Empty or whitespace-only strings are treated as missing values. Required variables will fail, optional values fall back to defaults.
@@ -87,6 +96,8 @@ catch (EnvVaultException ex)
 Records are recommended, but plain classes with settable properties work too:
 
 ```csharp
+using EnvVault.Attributes;
+
 public class DbConfig
 {
     [Env("DB_HOST", Required = true)]
@@ -99,17 +110,38 @@ public class DbConfig
 
 ### Unit testing
 
+> **Note:** `IEnvironmentVariableProvider` is public but currently lives in the `EnvVault.Internal` namespace.
+
 ```csharp
-using EnvVault.Internal;
+using System;
+using System.Collections.Generic;
+using EnvVault;
 
 // No process environment mutation needed
-var provider = new StubEnvironment(new Dictionary<string, string?>
+sealed class InMemoryEnvironment : EnvVault.Internal.IEnvironmentVariableProvider
+{
+    private readonly IReadOnlyDictionary<string, string?> _values;
+
+    public InMemoryEnvironment(IReadOnlyDictionary<string, string?> values)
+    {
+        _values = values;
+    }
+
+    public string? Get(string key)
+    {
+        ArgumentNullException.ThrowIfNull(key);
+
+        return _values.GetValueOrDefault(key);
+    }
+}
+
+EnvVault.Internal.IEnvironmentVariableProvider provider = new InMemoryEnvironment(new Dictionary<string, string?>
 {
     ["API_PORT"] = "8080",
     ["API_KEY"]  = "test-key",
 });
 
-var config = EnvBinder.Map<ApiConfig>(provider);
+ApiConfig config = EnvBinder.Map<ApiConfig>(provider);
 ```
 
 ## Technical Notes
