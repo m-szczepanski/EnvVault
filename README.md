@@ -1,6 +1,6 @@
 # EnvVault
 
-[![CI](https://github.com/m-szczepanski/EnvVault/actions/workflows/ci.yml/badge.svg)](https://github.com/m-szczepanski/EnvVault/actions/workflows/ci.yml) [![NuGet](https://img.shields.io/badge/nuget-pending-blue)](https://www.nuget.org/packages/EnvVault)
+[![CI](https://github.com/m-szczepanski/EnvVault/actions/workflows/ci.yml/badge.svg)](https://github.com/m-szczepanski/EnvVault/actions/workflows/ci.yml) [![NuGet](https://img.shields.io/nuget/v/EnvVault?label=nuget)](https://www.nuget.org/packages/EnvVault)
 
 EnvVault is a high-performance, type-safe environment variable binder for .NET 10.
 It eliminates manual string parsing and provides a declarative, attribute-based way
@@ -110,14 +110,15 @@ public class DbConfig
 
 ### Unit testing
 
+> **Note:** `IEnvironmentVariableProvider` is public but currently lives in the `EnvVault.Internal` namespace.
+
 ```csharp
 using System;
 using System.Collections.Generic;
 using EnvVault;
-using EnvVault.Internal;
 
 // No process environment mutation needed
-sealed class InMemoryEnvironment : IEnvironmentVariableProvider
+sealed class InMemoryEnvironment : EnvVault.Internal.IEnvironmentVariableProvider
 {
     private readonly IReadOnlyDictionary<string, string?> _values;
 
@@ -134,7 +135,7 @@ sealed class InMemoryEnvironment : IEnvironmentVariableProvider
     }
 }
 
-IEnvironmentVariableProvider provider = new InMemoryEnvironment(new Dictionary<string, string?>
+EnvVault.Internal.IEnvironmentVariableProvider provider = new InMemoryEnvironment(new Dictionary<string, string?>
 {
     ["API_PORT"] = "8080",
     ["API_KEY"]  = "test-key",
