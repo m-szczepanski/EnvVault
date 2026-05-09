@@ -14,7 +14,7 @@ to manage application configuration — optimized for Docker, Kubernetes, and AW
 - **Fail-Fast Validation** — throws a detailed exception at startup if configuration is missing or invalid. Your container will never run in a broken state due to a typo.
 - **Error Aggregation** — all missing / malformed variables are collected and reported in a _single_ exception, not one at a time.
 - **Attribute-Based Mapping** — declare your requirements with standard C# records or plain classes.
-- **Performance Optimized** — type metadata is scanned once and cached in a `FrozenDictionary`. Subsequent bindings reuse cached metadata and avoid reflection.
+- **Performance Optimized** — type metadata is scanned once and cached in a `FrozenDictionary`. Subsequent bindings reuse cached metadata and avoid re-scanning type information, minimizing reflection overhead.
 - **Testable by Design** — inject an `IEnvironmentVariableProvider` in unit tests instead of mutating process environment variables.
 
 ## Installation
