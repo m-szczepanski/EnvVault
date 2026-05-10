@@ -19,26 +19,22 @@ public static class Program
 // BenchmarkDotNet requires non-sealed benchmark types.
 public class EnvVaultBenchmarks
 {
-	private IEnvironmentVariableProvider? _provider;
-	private RecordConfig? _recordResult;
-	private ClassConfig? _classResult;
+	private static readonly IReadOnlyDictionary<string, string?> DefaultValues = new Dictionary<string, string?>
+	{
+		["API_PORT"] = "8080",
+		["API_KEY"] = "test-key",
+		["TIMEOUT_MS"] = "00:00:30",
+		["IS_ENABLED"] = "true",
+	};
 
-	private IEnvironmentVariableProvider Provider
-		=> _provider ?? throw new InvalidOperationException("Benchmark setup did not run.");
+	private IEnvironmentVariableProvider? _provider;
 
 	[GlobalSetup]
 	public void Setup()
 	{
-		_provider = new InMemoryEnvironment(new Dictionary<string, string?>
-		{
-			["API_PORT"] = "8080",
-			["API_KEY"] = "test-key",
-			["TIMEOUT_MS"] = "00:00:30",
-			["IS_ENABLED"] = "true",
-		});
-
-		_recordResult = new RecordConfig(8080, "test-key", TimeSpan.FromSeconds(30), true);
-		_classResult = new ClassConfig
+		_ = GetProvider();
+		_ = new RecordConfig(8080, "test-key", TimeSpan.FromSeconds(30), true);
+		_ = new ClassConfig
 		{
 			Port = 8080,
 			Key = "test-key",
@@ -50,7 +46,7 @@ public class EnvVaultBenchmarks
 	[GlobalSetup(Targets = [nameof(MapRecordWarm), nameof(MapClassWarm)])]
 	public void SetupWarm()
 	{
-		IEnvironmentVariableProvider provider = Provider;
+		IEnvironmentVariableProvider provider = GetProvider();
 		EnvBinder.Map<RecordConfig>(provider);
 		EnvBinder.Map<ClassConfig>(provider);
 	}
@@ -62,27 +58,27 @@ public class EnvVaultBenchmarks
 	}
 
 	[Benchmark(Description = "Map record (cold cache)")]
-	public void MapRecordCold()
-	{
-		_recordResult = EnvBinder.Map<RecordConfig>(Provider);
-	}
+	public object MapRecordCold()
+		=> EnvBinder.Map<RecordConfig>(GetProvider());
 
 	[Benchmark(Description = "Map record (warm cache)")]
-	public void MapRecordWarm()
-	{
-		_recordResult = EnvBinder.Map<RecordConfig>(Provider);
-	}
+	public object MapRecordWarm()
+		=> EnvBinder.Map<RecordConfig>(GetProvider());
 
 	[Benchmark(Description = "Map class (cold cache)")]
-	public void MapClassCold()
-	{
-		_classResult = EnvBinder.Map<ClassConfig>(Provider);
-	}
+	public object MapClassCold()
+		=> EnvBinder.Map<ClassConfig>(GetProvider());
 
 	[Benchmark(Description = "Map class (warm cache)")]
-	public void MapClassWarm()
+	public object MapClassWarm()
+		=> EnvBinder.Map<ClassConfig>(GetProvider());
+
+	private IEnvironmentVariableProvider GetProvider()
 	{
-		_classResult = EnvBinder.Map<ClassConfig>(Provider);
+		if (_provider is null)
+			_provider = new InMemoryEnvironment(DefaultValues);
+
+		return _provider;
 	}
 
 	private sealed record RecordConfig(
