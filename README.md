@@ -156,6 +156,11 @@ ApiConfig config = EnvBinder.Map<ApiConfig>(provider);
 
 - Hierarchical binding (e.g. `DB__HOST` to nested objects) is not supported in v1.
 
+## Roadmap
+
+- Source generator binding for Native AOT compatibility.
+- Hierarchical binding for nested objects.
+
 ## License
 
 MIT
