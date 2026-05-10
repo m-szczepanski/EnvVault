@@ -3,6 +3,7 @@ using System.Collections.Generic;
 using EnvVault.Attributes;
 using EnvVault.Exceptions;
 using FluentAssertions;
+using Microsoft.Extensions.Configuration;
 using Xunit;
 
 namespace EnvVault.Tests;
@@ -82,6 +83,45 @@ public sealed class EnvBinderTests
         // Assert
         result.Name.Should().Be(expected.Name);
         result.Port.Should().Be(expected.Port);
+    }
+
+    [Fact]
+    public void Map_Configuration_ReturnsPopulatedInstance()
+    {
+        // Arrange
+        RecordConfig expected = new("EnvVault", 8081);
+        Dictionary<string, string?> values = new()
+        {
+            ["APP_NAME"] = "EnvVault",
+            ["APP_PORT"] = "8081",
+        };
+        IConfiguration configuration = BuildConfiguration(values);
+
+        // Act
+        RecordConfig result = EnvBinder.Map<RecordConfig>(configuration);
+
+        // Assert
+        result.Name.Should().Be(expected.Name);
+        result.Port.Should().Be(expected.Port);
+    }
+
+    [Fact]
+    public void Map_Configuration_MissingRequiredValue_ThrowsEnvVaultException()
+    {
+        // Arrange
+        Dictionary<string, string?> values = new()
+        {
+            ["APP_PORT"] = "8081",
+        };
+        IConfiguration configuration = BuildConfiguration(values);
+
+        // Act
+        Action act = () => EnvBinder.Map<RecordConfig>(configuration);
+
+        // Assert
+        EnvVaultException exception = act.Should().Throw<EnvVaultException>().Which;
+        exception.Errors.Should().HaveCount(1);
+        exception.Errors.Should().ContainSingle(error => error.Contains("APP_NAME", StringComparison.Ordinal));
     }
 
     [Fact]
@@ -304,6 +344,48 @@ public sealed class EnvBinderTests
             ArgumentNullException.ThrowIfNull(key);
 
             return _values.GetValueOrDefault(key);
+        }
+    }
+
+    private static IConfiguration BuildConfiguration(IReadOnlyDictionary<string, string?> values)
+    {
+        ArgumentNullException.ThrowIfNull(values);
+
+        ConfigurationBuilder builder = new();
+        builder.Add(new DictionaryConfigurationSource(values));
+        return builder.Build();
+    }
+
+    private sealed class DictionaryConfigurationSource : IConfigurationSource
+    {
+        private readonly IReadOnlyDictionary<string, string?> _values;
+
+        public DictionaryConfigurationSource(IReadOnlyDictionary<string, string?> values)
+        {
+            ArgumentNullException.ThrowIfNull(values);
+
+            _values = values;
+        }
+
+        public IConfigurationProvider Build(IConfigurationBuilder builder)
+        {
+            ArgumentNullException.ThrowIfNull(builder);
+
+            return new DictionaryConfigurationProvider(_values);
+        }
+    }
+
+    private sealed class DictionaryConfigurationProvider : ConfigurationProvider
+    {
+        public DictionaryConfigurationProvider(IReadOnlyDictionary<string, string?> values)
+        {
+            ArgumentNullException.ThrowIfNull(values);
+
+            foreach (KeyValuePair<string, string?> pair in values)
+            {
+                if (pair.Value is not null)
+                    Data[pair.Key] = pair.Value;
+            }
         }
     }
 }

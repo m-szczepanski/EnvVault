@@ -5,6 +5,7 @@ using System.Diagnostics.CodeAnalysis;
 using System.Reflection;
 using EnvVault.Exceptions;
 using EnvVault.Internal;
+using Microsoft.Extensions.Configuration;
 
 namespace EnvVault;
 
@@ -31,6 +32,31 @@ public static class EnvBinder
     public static T Map<T>()
     {
         return Map<T>(SystemEnvironmentProvider.Instance);
+    }
+
+    /// <summary>
+    /// Maps configuration values from the specified configuration into a new instance of <typeparamref name="T"/>.
+    /// </summary>
+    /// <typeparam name="T">The configuration type to populate.</typeparam>
+    /// <param name="configuration">The configuration to read values from.</param>
+    /// <returns>The populated configuration instance.</returns>
+    /// <exception cref="ArgumentNullException">Thrown when <paramref name="configuration"/> is <see langword="null"/>.</exception>
+    /// <exception cref="EnvVaultException">
+    /// Thrown when required variables are missing or values cannot be parsed.
+    /// </exception>
+    /// <exception cref="InvalidOperationException">
+    /// Thrown when the target type cannot be constructed or its bindings are invalid.
+    /// </exception>
+    /// <exception cref="NotSupportedException">
+    /// Thrown when a bound member uses an unsupported target type.
+    /// </exception>
+    [RequiresUnreferencedCode("Uses reflection to construct and populate configuration types.")]
+    public static T Map<T>(IConfiguration configuration)
+    {
+        ArgumentNullException.ThrowIfNull(configuration);
+
+        ConfigurationEnvironmentProvider provider = new(configuration);
+        return Map<T>(provider);
     }
 
     /// <summary>
