@@ -6,7 +6,9 @@ EnvVault is a high-performance, type-safe environment variable binder for .NET 1
 It eliminates manual string parsing and provides a declarative, attribute-based way
 to manage application configuration — optimized for Docker, Kubernetes, and AWS Lambda.
 
-> Why this instead of IConfiguration? Because IConfiguration is a heavy infrastructure requiring a host, whereas this is a zero-dependency drop-in for lightweight scenarios like Lambda functions or CLI tools.
+Note: Native AOT is not supported in v1; source generator support is planned.
+
+> Why this instead of IConfiguration? Unlike IConfiguration, EnvVault has zero dependencies and no setup pipeline: no builders, no providers, no host required.
 
 ## Features
 
@@ -110,7 +112,7 @@ public class DbConfig
 
 ### Unit testing
 
-> **Note:** `IEnvironmentVariableProvider` is public but currently lives in the `EnvVault.Internal` namespace.
+> **Note:** `IEnvironmentVariableProvider` is public to enable deterministic tests.
 
 ```csharp
 using System;
@@ -118,7 +120,7 @@ using System.Collections.Generic;
 using EnvVault;
 
 // No process environment mutation needed
-sealed class InMemoryEnvironment : EnvVault.Internal.IEnvironmentVariableProvider
+sealed class InMemoryEnvironment : IEnvironmentVariableProvider
 {
     private readonly IReadOnlyDictionary<string, string?> _values;
 
@@ -135,7 +137,7 @@ sealed class InMemoryEnvironment : EnvVault.Internal.IEnvironmentVariableProvide
     }
 }
 
-EnvVault.Internal.IEnvironmentVariableProvider provider = new InMemoryEnvironment(new Dictionary<string, string?>
+IEnvironmentVariableProvider provider = new InMemoryEnvironment(new Dictionary<string, string?>
 {
     ["API_PORT"] = "8080",
     ["API_KEY"]  = "test-key",
@@ -149,6 +151,10 @@ ApiConfig config = EnvBinder.Map<ApiConfig>(provider);
 - Uses `IParsable<T>` (introduced in .NET 7) for zero-hardcoded-type conversion.
 - `FrozenDictionary` (introduced in .NET 8) powers the reflection cache — reads are as fast as a regular dictionary with no locking overhead.
 - The `[RequiresUnreferencedCode]` annotation is applied to `EnvBinder.Map` to be honest with trimming / AOT tooling. Full source-generator support is a planned future milestone.
+
+## Limitations (v1)
+
+- Hierarchical binding (e.g. `DB__HOST` to nested objects) is not supported in v1.
 
 ## License
 
